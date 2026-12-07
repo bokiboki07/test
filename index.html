@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>아이 평일 스케줄</title>
+  <style>
+    :root {
+      --ink: #2f3a4a;
+      --muted: #6d7b8d;
+      --sky: #5eb7de;
+      --sky-deep: #2f96c4;
+      --sky-soft: #e7f6fc;
+      --pink: #ff7eab;
+      --pink-deep: #e85b8d;
+      --pink-soft: #ffe6f0;
+      --line: #f3d7e4;
+      --white: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--white);
+      color: var(--ink);
+      font-family: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      line-height: 1.45;
+    }
+
+    .app {
+      width: min(480px, 100%);
+      margin: 0 auto;
+      padding: 20px 16px 36px;
+    }
+
+    .hero {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .bow {
+      width: 64px;
+      height: 64px;
+      flex: none;
+      border-radius: 22px;
+      background: var(--pink-soft);
+      color: var(--pink);
+      display: grid;
+      place-items: center;
+    }
+
+    .bow svg { width: 40px; height: 40px; }
+
+    .eyebrow {
+      margin: 0 0 2px;
+      color: var(--sky-deep);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      letter-spacing: -0.03em;
+    }
+
+    .lead {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .days {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin: 0 0 16px;
+    }
+
+    .day {
+      border: 1.5px solid var(--sky-soft);
+      background: var(--white);
+      color: var(--sky-deep);
+      border-radius: 16px;
+      min-height: 52px;
+      padding: 6px 0 8px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .day small {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--pink);
+      min-height: 0.9em;
+    }
+
+    .day[aria-selected="true"] {
+      background: var(--sky);
+      border-color: var(--sky);
+      color: var(--white);
+    }
+
+    .day[aria-selected="true"] small { color: var(--pink-soft); }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .card {
+      display: grid;
+      grid-template-columns: 52px 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--white);
+    }
+
+    .icon-bubble {
+      width: 52px;
+      height: 52px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+    }
+
+    .icon-bubble.pink { background: var(--pink-soft); color: var(--pink-deep); }
+    .icon-bubble.sky { background: var(--sky-soft); color: var(--sky-deep); }
+    .icon-bubble svg { width: 28px; height: 28px; }
+
+    .time {
+      margin: 0;
+      color: var(--sky-deep);
+      font-weight: 800;
+      font-size: 0.92rem;
+    }
+
+    .title {
+      margin: 1px 0 6px;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .pickup {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin: 0;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--pink-soft);
+      color: var(--pink-deep);
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .pickup svg { width: 14px; height: 14px; }
+
+    .edit {
+      border: 0;
+      background: var(--sky-soft);
+      color: var(--sky-deep);
+      border-radius: 14px;
+      min-width: 52px;
+      min-height: 44px;
+      padding: 0 12px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .empty {
+      margin: 8px 0 0;
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--muted);
+      border: 1.5px dashed var(--line);
+      border-radius: 20px;
+    }
+
+    .empty svg { width: 36px; height: 36px; color: var(--pink); }
+
+    .add {
+      width: 100%;
+      margin-top: 14px;
+      min-height: 50px;
+      border: 0;
+      border-radius: 16px;
+      background: var(--pink);
+      color: var(--white);
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .note {
+      margin: 12px 0 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .sheet {
+      position: fixed;
+      inset: 0;
+      background: rgba(47, 58, 74, 0.28);
+      display: grid;
+      align-items: end;
+      justify-items: center;
+      padding: 16px;
+      z-index: 2;
+    }
+
+    .sheet[hidden] { display: none; }
+
+    .panel {
+      width: min(480px, 100%);
+      max-height: min(92vh, 720px);
+      overflow: auto;
+      background: var(--white);
+      border-radius: 24px;
+      padding: 18px 16px 16px;
+      box-shadow: 0 16px 40px rgba(47, 150, 196, 0.18);
+    }
+
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 1.2rem;
+    }
+
+    label, .icons {
+      display: block;
+      margin-bottom: 12px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    input, select {
+      display: block;
+      width: 100%;
+      margin-top: 6px;
+      min-height: 46px;
+      padding: 0 12px;
+      border: 1.5px solid #d7ebf5;
+      border-radius: 12px;
+      background: var(--white);
+      color: var(--ink);
+      font: inherit;
+      font-size: 1rem;
+    }
+
+    .icon-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .icon-pick {
+      aspect-ratio: 1;
+      border: 1.5px solid #d7ebf5;
+      border-radius: 14px;
+      background: var(--white);
+      color: var(--sky-deep);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .icon-pick svg { width: 22px; height: 22px; }
+
+    .icon-pick[aria-checked="true"] {
+      background: var(--pink-soft);
+      border-color: var(--pink);
+      color: var(--pink-deep);
+    }
+
+    .error {
+      margin: 0 0 10px;
+      color: var(--pink-deep);
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: auto 1fr 1.2fr;
+      gap: 8px;
+    }
+
+    .actions button {
+      min-height: 46px;
+      border-radius: 14px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .ghost {
+      border: 1.5px solid #d7ebf5;
+      background: var(--white);
+      color: var(--sky-deep);
+    }
+
+    .danger {
+      border: 0;
+      background: var(--pink-soft);
+      color: var(--pink-deep);
+      padding: 0 14px;
+    }
+
+    .save {
+      border: 0;
+      background: var(--sky);
+      color: var(--white);
+    }
+
+    @media (min-width: 760px) {
+      .app {
+        margin-top: 28px;
+        margin-bottom: 28px;
+        border: 1px solid var(--line);
+        border-radius: 28px;
+      }
+
+      .sheet { align-items: center; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="hero">
+      <div class="bow" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="currentColor">
+          <path d="M24 22c-2.2-6.4-8.4-10-13.2-7.4C6.2 16.8 6 22.6 10.4 26.2 14 29.2 20.2 28.6 24 25.2 27.8 28.6 34 29.2 37.6 26.2 42 22.6 41.8 16.8 37.2 14.6 32.4 12 26.2 15.6 24 22z"/>
+          <circle cx="24" cy="23" r="3.2" fill="#fff"/>
+          <path d="M21.2 26.2 16 40.5l6.2-2.2 1.8-12.1zM26.8 26.2 32 40.5l-6.2-2.2-1.8-12.1z"/>
+        </svg>
+      </div>
+      <div>
+        <p class="eyebrow">WEEKDAY</p>
+        <h1>아이 평일 스케줄</h1>
+        <p class="lead">요일을 고르고, 일정과 픽업 방법을 수정하세요.</p>
+      </div>
+    </header>
+
+    <div class="days" id="days" role="tablist" aria-label="평일"></div>
+    <ul class="list" id="list"></ul>
+    <button class="add" id="addBtn" type="button">일정 추가</button>
+    <p class="note">수정한 내용은 이 브라우저에 저장됩니다.</p>
+  </div>
+
+  <div class="sheet" id="sheet" hidden>
+    <form class="panel" id="form">
+      <h2 id="sheetTitle">일정 수정</h2>
+      <label>시간
+        <input type="time" name="time" required>
+      </label>
+      <label>일정
+        <input type="text" name="title" maxlength="30" placeholder="피아노, 발레, 학교" required>
+      </label>
+      <label>픽업 방법
+        <select name="pickup" id="pickup"></select>
+      </label>
+      <label id="customWrap" hidden>직접 입력
+        <input type="text" name="custom" id="custom" maxlength="20" placeholder="예: 이모 픽업">
+      </label>
+      <div class="icons">아이콘
+        <div class="icon-grid" id="iconGrid" role="radiogroup" aria-label="아이콘"></div>
+      </div>
+      <p class="error" id="error" hidden></p>
+      <div class="actions">
+        <button class="danger" id="deleteBtn" type="button">삭제</button>
+        <button class="ghost" id="cancelBtn" type="button">취소</button>
+        <button class="save" type="submit">저장</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "child-weekday-schedule";
+    const DAYS = [
+      { id: "mon", label: "월" },
+      { id: "tue", label: "화" },
+      { id: "wed", label: "수" },
+      { id: "thu", label: "목" },
+      { id: "fri", label: "금" }
+    ];
+    const PICKUPS = ["엄마 픽업", "아빠 픽업", "할머니 픽업", "학원 차량", "도보", "친구 엄마"];
+    const CUSTOM = "직접 입력";
+    const ICONS = {
+      star: { label: "별", tone: "pink" },
+      heart: { label: "하트", tone: "pink" },
+      flower: { label: "꽃", tone: "pink" },
+      bow: { label: "리본", tone: "pink" },
+      book: { label: "책", tone: "sky" },
+      music: { label: "음표", tone: "sky" },
+      ballet: { label: "발레", tone: "pink" },
+      palette: { label: "미술", tone: "sky" },
+      swim: { label: "물결", tone: "sky" },
+      home: { label: "집", tone: "pink" }
+    };
+
+    const daysEl = document.getElementById("days");
+    const listEl = document.getElementById("list");
+    const sheet = document.getElementById("sheet");
+    const form = document.getElementById("form");
+    const pickupSelect = document.getElementById("pickup");
+    const customWrap = document.getElementById("customWrap");
+    const iconGrid = document.getElementById("iconGrid");
+    const errorEl = document.getElementById("error");
+
+    let schedule = load();
+    let selected = todayId();
+    let editingId = null;
+    let chosenIcon = "flower";
+
+    pickupSelect.innerHTML = [...PICKUPS, CUSTOM]
+      .map((name) => `<option value="${name}">${name}</option>`)
+      .join("");
+    iconGrid.innerHTML = Object.keys(ICONS)
+      .map((name) => `<button class="icon-pick" type="button" role="radio" data-icon="${name}" aria-label="${ICONS[name].label}" aria-checked="false">${svg(name)}</button>`)
+      .join("");
+
+    function todayId() {
+      const index = new Date().getDay();
+      return DAYS[index - 1] ? DAYS[index - 1].id : "mon";
+    }
+
+    function defaultSchedule() {
+      return {
+        mon: [
+          item("mon-1", "08:10", "학교 등교", "아빠 픽업", "book"),
+          item("mon-2", "15:40", "피아노", "엄마 픽업", "music"),
+          item("mon-3", "18:00", "집", "엄마 픽업", "home")
+        ],
+        tue: [
+          item("tue-1", "08:10", "학교 등교", "아빠 픽업", "book"),
+          item("tue-2", "16:00", "발레", "학원 차량", "ballet"),
+          item("tue-3", "18:10", "집", "학원 차량", "home")
+        ],
+        wed: [
+          item("wed-1", "08:10", "학교 등교", "아빠 픽업", "book"),
+          item("wed-2", "15:40", "영어", "엄마 픽업", "star"),
+          item("wed-3", "17:20", "미술", "엄마 픽업", "palette")
+        ],
+        thu: [
+          item("thu-1", "08:10", "학교 등교", "아빠 픽업", "book"),
+          item("thu-2", "16:00", "수영", "학원 차량", "swim"),
+          item("thu-3", "17:40", "집", "아빠 픽업", "home")
+        ],
+        fri: [
+          item("fri-1", "08:10", "학교 등교", "아빠 픽업", "book"),
+          item("fri-2", "15:20", "친구네 놀이", "친구 엄마", "heart"),
+          item("fri-3", "17:30", "집", "아빠 픽업", "flower")
+        ]
+      };
+    }
+
+    function item(id, time, title, pickup, icon) {
+      return { id, time, title, pickup, icon };
+    }
+
+    function load() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (saved && DAYS.every((day) => Array.isArray(saved[day.id]))) return saved;
+      } catch (error) {
+        /* 저장된 값이 깨져 있으면 기본 스케줄을 쓴다. */
+      }
+      return defaultSchedule();
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(schedule));
+    }
+
+    function esc(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[char]));
+    }
+
+    function svg(name) {
+      const paths = {
+        star: '<path d="M12 3.4 14.2 8l5 .6-3.7 3.3.9 4.9L12 14.4 7.6 16.8l.9-4.9L4.8 8.6l5-.6L12 3.4z"/>',
+        heart: '<path d="M12 19s-6.1-3.7-6.1-8C5.9 8.3 7.6 6.8 9.5 6.8c1.2 0 2 .6 2.5 1.5.4-.9 1.3-1.5 2.5-1.5 1.9 0 3.6 1.5 3.6 4.2 0 4.3-6.1 8-6.1 8z"/>',
+        flower: '<circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="6.2" r="2.3"/><circle cx="17.2" cy="9.6" r="2.3"/><circle cx="15.2" cy="15.6" r="2.3"/><circle cx="8.8" cy="15.6" r="2.3"/><circle cx="6.8" cy="9.6" r="2.3"/>',
+        bow: '<path d="M12 11.2C10.4 7.2 6.6 5.4 4.2 7.1 2.4 8.4 2.7 11.6 5.2 13.2 7.2 14.6 10.2 14 12 12.2 13.8 14 16.8 14.6 18.8 13.2 21.3 11.6 21.6 8.4 19.8 7.1 17.4 5.4 13.6 7.2 12 11.2z"/><path d="M10.6 13.2 8.2 20.2 11.4 18.4 12 13.2zM13.4 13.2 15.8 20.2 12.6 18.4 12 13.2z"/>',
+        book: '<path d="M12 7.4C10.6 6.5 8.8 6 6.4 6H4.2v11.2h2.2c2.2 0 3.8.4 5.6 1.5V7.4z"/><path d="M12 7.4c1.4-.9 3.2-1.4 5.6-1.4h2.2v11.2h-2.2c-2.2 0-3.8.4-5.6 1.5V7.4z"/>',
+        music: '<path d="M9.2 16.8a2.1 2.1 0 1 1-1.3-2V6.6l8.2-1.5v7.6a2.1 2.1 0 1 1-1.3-2V7.4l-5.6 1v8.4z"/>',
+        ballet: '<path d="M6.2 16.2c.2-3 2-4.6 4-4.4.3 1.8-.6 3.4-2 4.4H6.2z"/><path d="M17.8 16.2c-.2-3-2-4.6-4-4.4-.3 1.8.6 3.4 2 4.4h2z"/><path d="M8.4 17.6h7.2v1.5H8.4zM9.4 19.6h5.2v1.2H9.4z"/>',
+        palette: '<path d="M12 4.8a7.2 7.2 0 1 0 .2 14.4h.8c.8 0 1.3-.7 1.1-1.5-.2-.7.3-1.3 1-1.3h1.7a2.6 2.6 0 0 0 .4-5.2A7.2 7.2 0 0 0 12 4.8z"/><circle cx="8.4" cy="10" r="1"/><circle cx="10" cy="13.6" r="1"/><circle cx="13.4" cy="9" r="1"/>',
+        swim: '<path d="M3 13.2c1.5 1.5 2.7 1.5 4.2 0s2.7-1.5 4.2 0 2.7 1.5 4.2 0 2.7-1.5 4.2 0c.4.4.8.6 1.2.6v2.2c-1-.2-1.6-.8-2.4-1.6-1.5-1.5-2.7-1.5-4.2 0s-2.7 1.5-4.2 0-2.7-1.5-4.2 0c-.8.8-1.4 1.4-2.4 1.6v-2.2c.4 0 .8-.2 1.2-.6z"/><path d="M3 17.4c1.5 1.5 2.7 1.5 4.2 0s2.7-1.5 4.2 0 2.7 1.5 4.2 0 2.7-1.5 4.2 0c.4.4.8.6 1.2.6V20.2c-1-.2-1.6-.8-2.4-1.6-1.5-1.5-2.7-1.5-4.2 0s-2.7 1.5-4.2 0-2.7-1.5-4.2 0c-.8.8-1.4 1.4-2.4 1.6v-2.2c.4 0 .8-.2 1.2-.6z"/>',
+        home: '<path d="M4.5 11.5 12 5l7.5 6.5V19a1 1 0 0 1-1 1h-4.2v-5.2H9.7V20H5.5a1 1 0 0 1-1-1v-7.5z"/>'
+      };
+      return `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${paths[name] || paths.flower}</svg>`;
+    }
+
+    function rideIcon(pickup) {
+      if (pickup.includes("도보")) return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="8" cy="6" r="1.6"/><path d="M7 10.2 9.2 14l2.2 1.2-1.2 2.2H7.2l1.4-2.4-2-1.2-1.6 3.2H3.2L6.2 12 4.6 9.6h2.2zM14.2 11.2h3.2l1.8 3.4h-2l-.6-1.2h-1.6l1.2 4.2h-2l-1.4-4.2-1.2 1.6v2.6h-2v-3.4l1.8-2.2a2 2 0 0 1 1.6-.8z"/></svg>';
+      if (pickup.includes("친구")) return svg("heart");
+      return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 15.5h1.2l1.2-3.2h8.2l1.4 2.2H19l1.5 1.8v2.2h-1.6a2 2 0 0 1-3.8 0H9.4a2 2 0 0 1-3.8 0H4v-3z"/><circle cx="7.4" cy="17.6" r="1.1"/><circle cx="16.8" cy="17.6" r="1.1"/></svg>';
+    }
+
+    function render() {
+      const weekday = new Date().getDay();
+      daysEl.innerHTML = DAYS.map((day, index) => {
+        const today = weekday === index + 1 ? "오늘" : "";
+        return `<button class="day" type="button" role="tab" id="tab-${day.id}" aria-selected="${day.id === selected}" aria-controls="list">${day.label}<small>${today}</small></button>`;
+      }).join("");
+
+      const rows = schedule[selected];
+      if (!rows.length) {
+        listEl.innerHTML = `<li class="empty">${svg("flower")}<p>이 요일은 일정이 없어요.</p></li>`;
+        return;
+      }
+
+      listEl.innerHTML = rows
+        .slice()
+        .sort((a, b) => a.time.localeCompare(b.time))
+        .map((row) => {
+          const meta = ICONS[row.icon] || ICONS.flower;
+          return `<li class="card">
+            <div class="icon-bubble ${meta.tone}">${svg(row.icon)}</div>
+            <div>
+              <p class="time">${esc(row.time)}</p>
+              <p class="title">${esc(row.title)}</p>
+              <p class="pickup">${rideIcon(row.pickup)}<span>${esc(row.pickup)}</span></p>
+            </div>
+            <button class="edit" type="button" data-id="${esc(row.id)}">수정</button>
+          </li>`;
+        })
+        .join("");
+    }
+
+    function openSheet(row) {
+      editingId = row ? row.id : null;
+      document.getElementById("sheetTitle").textContent = row ? "일정 수정" : "일정 추가";
+      document.getElementById("deleteBtn").hidden = !row;
+      form.time.value = row ? row.time : "15:00";
+      form.title.value = row ? row.title : "";
+      const known = PICKUPS.includes(row && row.pickup);
+      pickupSelect.value = row ? (known ? row.pickup : CUSTOM) : PICKUPS[0];
+      form.custom.value = row && !known ? row.pickup : "";
+      customWrap.hidden = pickupSelect.value !== CUSTOM;
+      setIcon(row ? row.icon : "flower");
+      errorEl.hidden = true;
+      sheet.hidden = false;
+      form.time.focus();
+    }
+
+    function closeSheet() {
+      sheet.hidden = true;
+      editingId = null;
+    }
+
+    function setIcon(name) {
+      chosenIcon = ICONS[name] ? name : "flower";
+      iconGrid.querySelectorAll(".icon-pick").forEach((button) => {
+        button.setAttribute("aria-checked", button.dataset.icon === chosenIcon ? "true" : "false");
+      });
+    }
+
+    function currentPickup() {
+      if (pickupSelect.value !== CUSTOM) return pickupSelect.value;
+      return form.custom.value.trim();
+    }
+
+    daysEl.addEventListener("click", (event) => {
+      const tab = event.target.closest(".day");
+      if (!tab) return;
+      selected = tab.id.replace("tab-", "");
+      render();
+    });
+
+    listEl.addEventListener("click", (event) => {
+      const button = event.target.closest(".edit");
+      if (!button) return;
+      const row = schedule[selected].find((entry) => entry.id === button.dataset.id);
+      if (row) openSheet(row);
+    });
+
+    document.getElementById("addBtn").addEventListener("click", () => openSheet(null));
+    document.getElementById("cancelBtn").addEventListener("click", closeSheet);
+    sheet.addEventListener("click", (event) => {
+      if (event.target === sheet) closeSheet();
+    });
+
+    pickupSelect.addEventListener("change", () => {
+      customWrap.hidden = pickupSelect.value !== CUSTOM;
+      if (!customWrap.hidden) form.custom.focus();
+    });
+
+    iconGrid.addEventListener("click", (event) => {
+      const button = event.target.closest(".icon-pick");
+      if (button) setIcon(button.dataset.icon);
+    });
+
+    document.getElementById("deleteBtn").addEventListener("click", () => {
+      schedule[selected] = schedule[selected].filter((entry) => entry.id !== editingId);
+      save();
+      closeSheet();
+      render();
+    });
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const title = form.title.value.trim();
+      const pickup = currentPickup();
+      if (!form.time.value || !title || !pickup) {
+        errorEl.textContent = "시간, 일정, 픽업 방법을 모두 입력해 주세요.";
+        errorEl.hidden = false;
+        return;
+      }
+
+      const next = {
+        id: editingId || `${selected}-${Date.now()}`,
+        time: form.time.value,
+        title,
+        pickup,
+        icon: chosenIcon
+      };
+      if (editingId) {
+        schedule[selected] = schedule[selected].map((entry) => entry.id === editingId ? next : entry);
+      } else {
+        schedule[selected].push(next);
+      }
+      save();
+      closeSheet();
+      render();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !sheet.hidden) closeSheet();
+    });
+
+    render();
+  </script>
+</body>
+</html>
